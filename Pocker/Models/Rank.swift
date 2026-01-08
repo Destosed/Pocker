@@ -19,10 +19,10 @@ enum Rank: CaseIterable, CustomStringConvertible {
     
     var description: String {
         switch self {
-        case .ace: "Ace"
-        case .king: "King"
-        case .queen: "Queen"
-        case .jack: "Jack"
+        case .ace: "A"
+        case .king: "K"
+        case .queen: "Q"
+        case .jack: "J"
         case .number(let int): "\(int)"
         }
     }

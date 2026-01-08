@@ -28,3 +28,9 @@ extension Card: Comparable {
 extension Card: Hashable {
     
 }
+
+extension Card: CustomStringConvertible {
+    var description: String {
+        return "\(rank) \(suit)"
+    }
+}

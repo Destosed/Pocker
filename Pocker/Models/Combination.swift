@@ -11,16 +11,16 @@ enum Combination: CustomStringConvertible {
     
     var description: String {
         switch self {
-        case .undetermined: ""
-        case .highCard: "Старшая карта"
-        case .pair: "Пара"
-        case .twoPairs: "Две пары"
-        case .trips: "Сет"
-        case .straight: "Стрит"
-        case .flush: "Флэш"
-        case .fullHouse: "Фулл Хаус"
-        case .fourOfAKind: "Карэ"
-        case .straightFlush: "Стрит Флэш"
+        case .undetermined: "Undetermined"
+        case .highCard: "High card"
+        case .pair: "Pair"
+        case .twoPairs: "Two pairs"
+        case .trips: "Trips"
+        case .straight: "Straight"
+        case .flush: "Flush"
+        case .fullHouse: "Full House"
+        case .fourOfAKind: "Quad"
+        case .straightFlush: "Straight Flush"
         }
     }
     
@@ -59,4 +59,8 @@ enum Combination: CustomStringConvertible {
             return cards
         }
     }
+}
+
+extension Combination: Equatable {
+
 }

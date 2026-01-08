@@ -10,119 +10,194 @@ import Foundation
 final class GameManager {
     
     func checkCombination(playerHand: [Card], tableCards: [Card]) -> Combination {
-        let totalCards = playerHand + tableCards
+        let totalCards = Set(playerHand + tableCards)
         guard totalCards.count > 0 else { return .undetermined }
-        
-        let twoPairCombination = checkIsTwoPairs(cards: Set(totalCards))
-        
-//        let isStraight = checkIsStraight(cards: totalCards)
-//        let isFlush = checkIsFlush(cards: totalCards)
-//        
-//        if isStraight && isFlush {
-//            return .straightFlush
-//        } else if isStraight {
-//            return .straight
-//        } else if isFlush {
-//            return .flush
-//        }
-//        
-//        if checkIsTrips(cards: totalCards) {
-//            return .trips
-//        }
-//        
-//        if checkIsPair(cards: totalCards) {
-//            return .pair
-//        }
-//        
-//        return .highCard(totalCards.max(by: { $0.rank.orderValue < $1.rank.orderValue })!)
-        
+
+        let flushCombination = checkIsFlush(cards: totalCards)
+        let straightCombination = checkIsStraight(cards: Array(totalCards))
+        let tripsCombination = checkIsTrips(cards: totalCards)
+        let twoPairCombination = checkIsTwoPairs(cards: totalCards)
+        let pairCombination = checkIsPair(cards: totalCards)
+
+        if !flushCombination.isEmpty {
+            return .flush(cards: flushCombination)
+        }
+
+        if !straightCombination.isEmpty {
+            return .straight(cards: Set(straightCombination))
+        }
+
+        if !tripsCombination.isEmpty {
+            return .trips(cards: tripsCombination)
+        }
+
         if !twoPairCombination.isEmpty {
             return .twoPairs(cards: twoPairCombination)
         }
-        
+
+        if !pairCombination.isEmpty {
+            return .pair(cards: pairCombination)
+        }
+
         return .undetermined
     }
-    
-    func checkIsStraight(cards: [Card]) -> Bool {
-        guard cards.count >= 5 else { return false }
+
+    func checkIsFullHouse(cards: Set<Card>) -> Set<Card> {
+        print("Check is pair")
+
+        var dict: [Rank: Int] = [:]
+
+        cards.forEach { card in
+            if let value = dict[card.rank] {
+                dict[card.rank] = value + 1
+            } else {
+                dict[card.rank] = 1
+            }
+        }
+
+        print("Dict: \(dict)")
+
+        let pairs = dict
+            .filter { $0.value >= 2 }
+            .keys
+            .sorted()
+            .suffix(1)
+
+        print("Pairs: \(pairs)")
+
+        guard pairs.count == 1 else { return [] }
+
+        let involvedCards = cards.filter { pairs.contains($0.rank) }
+
+        print("Involved cards: \(involvedCards)")
+
+        let outerCards = Set(cards.symmetricDifference(involvedCards).sorted().suffix(5 - involvedCards.count))
+
+        print("Outer cards: \(outerCards)")
+
+        print("Final cards: \(involvedCards.union(outerCards))")
+
+        return involvedCards.union(outerCards)
+    }
+
+    func checkIsStraight(cards: [Card]) -> [Card] {
+        guard cards.count >= 5 else { return [] }
         let sortedCards = cards.sorted()
         let values = sortedCards.map { $0.rank.orderValue }
         
-        let windowSize = 4
-        var currentIndex = 0
-        
-        print(values.count - windowSize)
+        let windowSize = 5
+
         for i in 0..<values.count - windowSize {
-            var matchedCount = 0
+
+            var windowArray: [Card] = []
+
             for j in 0..<windowSize {
-                if values[i + j + 1] - values[i + j] != 1 {
+                let currentIndex = i + j
+                let nextIndex = i + j + 1
+
+                if values[nextIndex] - values[currentIndex] != 1 {
                     break
                 }
-                matchedCount += 1
+                windowArray.append(cards[currentIndex])
             }
             
-            if matchedCount == windowSize {
-                return true
+            if windowArray.count == 5 {
+                return windowArray
             }
         }
         
-        return false
+        return []
     }
     
-    func checkIsFlush(cards: [Card]) -> Bool {
-        guard cards.count >= 5 else { return false }
+    func checkIsFlush(cards: Set<Card>) -> Set<Card> {
+        guard
+            cards.count >= 5
+        else {
+            return []
+        }
+
         let clubsCards = cards.filter { $0.suit == .clubs }
         let dimondsCards = cards.filter { $0.suit == .diamonds }
         let heartsCards = cards.filter { $0.suit == .hearts }
         let spadesCards = cards.filter { $0.suit == .spades }
-        
-        return max(clubsCards.count, dimondsCards.count, heartsCards.count, spadesCards.count) >= 5
+
+        guard
+            let max = [clubsCards, dimondsCards, heartsCards, spadesCards].max(by: { $0.count < $1.count }),
+            max.count == 5
+        else {
+            return []
+        }
+
+        return Set(max)
     }
     
-    func checkIsTrips(cards: [Card]) -> Bool {
-        var dict: [Int: Int] = [:]
-        
+    func checkIsTrips(cards: Set<Card>) -> Set<Card> {
+        var dict: [Rank: Int] = [:]
+
         cards.forEach { card in
-            if let value = dict[card.rank.orderValue] {
-                dict[card.rank.orderValue] = value + 1
+            if let value = dict[card.rank] {
+                dict[card.rank] = value + 1
             } else {
-                dict[card.rank.orderValue] = 1
+                dict[card.rank] = 1
             }
         }
-        
-        for key in dict.keys {
-            if dict[key] ?? 0 >= 3 {
-                return true
-            }
-        }
-        
-        return false
+
+        let pairs = dict
+            .filter { $0.value >= 3 }
+            .keys
+            .sorted()
+            .suffix(1)
+
+        guard pairs.count == 1 else { return [] }
+
+        let involvedCards = cards.filter { pairs.contains($0.rank) }
+
+        let outerCards = Set(cards.symmetricDifference(involvedCards).sorted().suffix(5 - involvedCards.count))
+
+        return involvedCards.union(outerCards)
     }
     
-    func checkIsPair(cards: [Card]) -> Bool {
-        var dict: [Int: Int] = [:]
-        
+    func checkIsPair(cards: Set<Card>) -> Set<Card> {
+        print("Check is pair")
+
+        var dict: [Rank: Int] = [:]
+
         cards.forEach { card in
-            if let value = dict[card.rank.orderValue] {
-                dict[card.rank.orderValue] = value + 1
+            if let value = dict[card.rank] {
+                dict[card.rank] = value + 1
             } else {
-                dict[card.rank.orderValue] = 1
+                dict[card.rank] = 1
             }
         }
-        
-        for key in dict.keys {
-            if dict[key] ?? 0 >= 2 {
-                return true
-            }
-        }
-        
-        return false
+
+        print("Dict: \(dict)")
+
+        let pairs = dict
+            .filter { $0.value >= 2 }
+            .keys
+            .sorted()
+            .suffix(1)
+
+        print("Pairs: \(pairs)")
+
+        guard pairs.count == 1 else { return [] }
+
+        let involvedCards = cards.filter { pairs.contains($0.rank) }
+
+        print("Involved cards: \(involvedCards)")
+
+        let outerCards = Set(cards.symmetricDifference(involvedCards).sorted().suffix(5 - involvedCards.count))
+
+        print("Outer cards: \(outerCards)")
+
+        print("Final cards: \(involvedCards.union(outerCards))")
+
+        return involvedCards.union(outerCards)
     }
     
     func checkIsTwoPairs(cards: Set<Card>) -> Set<Card> {
-        
+
         var dict: [Rank: Int] = [:]
-        let ranks: [Rank] = cards.map { $0.rank }.sorted()
         
         cards.forEach { card in
             if let value = dict[card.rank] {
@@ -137,13 +212,13 @@ final class GameManager {
             .keys
             .sorted()
             .suffix(2)
-        
-        guard pairs.count == 2 else { return [] }
-        
+
+        guard pairs.count == 2 else { print("Final cards combination: []") ; return [] }
+
         let involvedCards = cards.filter { pairs.contains($0.rank) }
 
-        let outerCards = Set(cards.symmetricDifference(involvedCards).sorted().suffix(2))
-        
+        let outerCards = Set(cards.symmetricDifference(involvedCards).sorted().suffix(5 - involvedCards.count))
+
         return involvedCards.union(outerCards)
     }
     

@@ -12,11 +12,15 @@ struct RootView: View {
         TabView {
             ContentView()
                 .tabItem {
-                    Text("Game")
+                    VStack {
+                        Image(systemName: "gamecontroller")
+                        Text("Game")
+                    }
                 }
             
             DebugView()
                 .tabItem {
+                    Image(systemName: "gear")
                     Text("Debug")
                 }
         }

@@ -12,7 +12,7 @@ public struct DiagonalStripesView: View {
                                           degrees: -45, barWidth: 50, barSpacing: 20))
         }
         .background(Color.black)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+//        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .edgesIgnoringSafeArea(.all)
     }
     
